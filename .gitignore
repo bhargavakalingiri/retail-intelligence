@@ -1,3 +1,4 @@
+
 # Python virtual environment
 .venv/
 venv/
@@ -13,8 +14,13 @@ __pycache__/
 # Jupyter Notebook
 .ipynb_checkpoints/
 
-# Logs
+# Logs and temporary files
 *.log
+*.tmp
+
+# Operating system files
+.DS_Store
+Thumbs.db
 
 # Dataset files
 data/raw/*

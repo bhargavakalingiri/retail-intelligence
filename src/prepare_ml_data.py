@@ -23,6 +23,12 @@ with engine.connect() as connection:
 daily_sales["full_date"] = pd.to_datetime(
     daily_sales["full_date"]
 )
+daily_sales = daily_sales.rename(
+    columns={
+        "full_date": "Date",
+        "daily_revenue": "Daily_Revenue"
+    }
+)
 
 output_path = "data/processed/daily_sales.csv"
 
