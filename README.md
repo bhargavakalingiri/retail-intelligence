@@ -8,7 +8,7 @@ Retail Intelligence started as a project to explore how raw retail data can be t
 
 I used the UCI Online Retail dataset and built a complete pipeline around it. This involved cleaning and processing transaction data with Python, designing a PostgreSQL star schema, performing business analysis using SQL, and developing a machine learning model to forecast daily sales.
 
-I also built a FastAPI backend to serve analytical data and a Streamlit dashboard to bring the results together in an interactive interface.
+I also built a FastAPI backend to expose analytical data and a Streamlit dashboard to explore the results through interactive visualizations.
 
 The project covers the journey from raw transaction data to data processing, storage, analysis, forecasting, and visualization.
 
@@ -16,19 +16,23 @@ The project covers the journey from raw transaction data to data processing, sto
 
 ```mermaid
 flowchart TD
-    A[UCI Online Retail Dataset] --> B[Python ETL Pipeline]
-    B --> C[Data Cleaning and Transformation]
-    C --> D[Processed Daily Sales Data]
-    C --> E[PostgreSQL Database]
-    E --> F[Star Schema]
-    F --> G[SQL Analytics Views]
-    G --> H[FastAPI Backend]
-    H --> I[Streamlit Dashboard]
-    D --> J[Feature Engineering]
-    J --> K[Random Forest Model]
-    K --> L[Sales Forecast]
-    L --> I
+    A["UCI Online Retail Dataset"] --> B["Python ETL Pipeline"]
+    B --> C["Data Cleaning and Transformation"]
+
+    C --> D["Cleaned Transaction Data"]
+    D --> E["PostgreSQL Star Schema"]
+    E --> F["SQL Analytics Views"]
+    F --> G["FastAPI Backend"]
+    E --> H["Streamlit Dashboard"]
+
+    E --> I["Daily Sales Aggregation"]
+    I --> J["Feature Engineering"]
+    J --> K["Random Forest Model"]
+    K --> L["Sales Forecast"]
+    L --> H
 ```
+
+The FastAPI backend and Streamlit dashboard access PostgreSQL independently. The dashboard also uses the trained forecasting model and its supporting historical sales data.
 
 ## Technology Stack
 
@@ -51,12 +55,12 @@ flowchart TD
 
 The dataset contains transactions from a UK-based online retail business between December 2010 and December 2011.
 
-Original dataset:
+**Original dataset:**
 - 541,909 transaction records
 - 8 original columns
 - Customer, product, invoice, quantity, price, date, and country information
 
-After data cleaning:
+**After data cleaning:**
 - 524,876 records retained
 - 3,921 distinct products
 - 38 countries
@@ -78,123 +82,41 @@ The ETL pipeline performs the following operations:
 
 **Note:** The cleaned dataset represents retained positive transaction records after the documented exclusions. It should not be interpreted as a fully reconciled net-sales ledger.
 
+Missing customer IDs are retained and mapped to an Unknown customer record in the database.
+
 ## Database Design
 
-The project uses a PostgreSQL star schema.
+The project uses a PostgreSQL star schema to organize transaction data for analytical queries.
 
 ### Dimension tables
+
 - `dim_product`
 - `dim_customer`
 - `dim_country`
 - `dim_date`
 
 ### Fact table
+
 - `fact_sales`
 
 The fact table stores transaction-level sales information and connects to the dimension tables through foreign keys.
 
 SQL views are used to simplify business analysis and provide reusable analytical queries.
 
-## Business Analytics
-
-The project includes SQL-based analysis of:
-
-- Overall business KPIs
-- Country-wise revenue performance
-- Top-performing products
-- Customer segmentation
-- Monthly revenue trends
-- Daily sales performance
-
-### Selected findings
-
-- Total recorded revenue: approximately £10.40 million.
-- Total orders: 19,958.
-- The United Kingdom contributes approximately 84.22% of recorded revenue.
-- November 2011 has the highest monthly revenue in the dataset.
-
-Customer segmentation uses an RFM-based approach (Recency, Frequency, Monetary).
-
-## Machine Learning – Daily Sales Forecasting
-
-I built a Random Forest regression model to forecast daily retail revenue using historical sales patterns.
-
-### Data Preparation
-
-Daily sales data is extracted from PostgreSQL by joining the date dimension with the sales fact table. A `LEFT JOIN` ensures that dates without transactions are retained, with their revenue set to zero.
-
-The resulting dataset contains 374 calendar-day records and is exported to `data/processed/daily_sales.csv`.
-
-### Feature Engineering
-
-The model uses 10 features:
-
-- Calendar features: day of the week, month and Saturday indicator
-- Lag features: previous 1, 7, 14, 21 and 28 days of revenue
-- Rolling features: 7-day and 28-day rolling average revenue
-
-Rolling averages are calculated using previous days only, avoiding the use of the current day's revenue when predicting that day.
-
-### Model Training
-
-I used `RandomForestRegressor` with 200 trees and a maximum depth of 8.
-
-The dataset is split chronologically:
-- 80% for training
-- 20% for testing
-
-This preserves the time order of the data rather than randomly shuffling observations.
-
-### Model Evaluation
-
-The model was evaluated using a chronological 80/20 train-test split, with 276 training records and 70 testing records.
-
-I compared the Random Forest model against three baseline forecasting approaches:
-
-- Previous day's revenue
-- Same day of the previous week
-- Average revenue from the previous four weeks
-
-| Model | MAE | RMSE |
-|---|---:|---:|
-| Previous day | £25,119.50 | £31,538.68 |
-| Previous week | £12,474.86 | £17,528.58 |
-| Four-week average | £11,591.56 | £15,583.87 |
-| Random Forest | £11,229.72 | £15,764.24 |
-| Random Forest + Saturday rule | £11,217.55 | £15,764.21 |
-
-The hybrid model achieved approximately 3.23% lower MAE than the four-week average baseline. Its RMSE was slightly higher, indicating that the improvement was not consistent across both error metrics.
-
-The Random Forest model achieved an R² score of 0.6202.
-
-### Saturday Rule Validation
-
-During training, all 39 Saturdays in the training dataset had zero revenue. The pattern was also consistent in the test period, where actual Saturday revenue was zero.
-
-Based on this validation, I implemented a Saturday zero-sales rule that overrides the Random Forest prediction when the forecast date falls on a Saturday.
-
-### Next-Day Prediction
-
-The prediction script loads the trained model, historical sales data and model metadata to forecast the next calendar day's revenue.
-
-It also calculates a four-week average baseline for comparison. A Saturday zero-sales rule is applied only when the training process has validated that pattern in the training data.
-
-The trained model and its metadata are saved under `models/` for reuse.
-
 ## SQL Business Analytics
 
-After loading the cleaned transaction data into PostgreSQL, I created analytical views to explore overall business performance, sales trends, country performance, product performance and customer behaviour.
+After loading the cleaned transaction data into PostgreSQL, I created analytical views to explore overall business performance, sales trends, country performance, product performance, and customer behaviour.
 
 ### Analytical Views
 
 | View | Purpose |
 |---|---|
-| `vw_business_kpis` | Overall business KPIs, including orders, revenue, products and customers |
-| `vw_country_performance` | Revenue, orders and customer distribution by country |
+| `vw_business_kpis` | Overall business KPIs, including orders, revenue, products, and customers |
+| `vw_country_performance` | Revenue, orders, and customer distribution by country |
 | `vw_customer_segments` | RFM-based customer segmentation |
-| `vw_daily_sales` | Daily revenue, quantity and order analysis |
-| `vw_monthly_sales` | Monthly revenue, orders and quantity analysis |
-| `vw_product_performance` | Product revenue, quantity, orders and revenue per order |
+| `vw_daily_sales` | Daily revenue, quantity, and order analysis |
+| `vw_monthly_sales` | Monthly revenue, orders, and quantity analysis |
+| `vw_product_performance` | Product revenue, quantity, orders, and revenue per order |
 
 ### Key Business Metrics
 
@@ -210,7 +132,7 @@ After loading the cleaned transaction data into PostgreSQL, I created analytical
 
 ### Customer Segmentation Using RFM
 
-I implemented customer segmentation using Recency, Frequency and Monetary (RFM) analysis.
+I implemented customer segmentation using Recency, Frequency, and Monetary (RFM) analysis.
 
 - **Recency:** Number of days since the customer's most recent purchase.
 - **Frequency:** Number of distinct invoices associated with the customer.
@@ -242,9 +164,85 @@ Unidentified customers are excluded from RFM segmentation.
 
 ### Additional Business Findings
 
-- The United Kingdom accounts for approximately 84.22% of total revenue.
+- The United Kingdom accounts for approximately 84.22% of total recorded revenue.
 - November 2011 recorded the highest monthly revenue at £1,503,866.78.
-- The product performance analysis identifies the products and transaction items generating the highest revenue.
+- Product performance analysis identifies the products and transaction items generating the highest revenue.
+
+## Machine Learning – Daily Sales Forecasting
+
+I built a Random Forest regression model to forecast daily retail revenue using historical sales patterns.
+
+### Data Preparation
+
+Daily sales data is extracted from PostgreSQL by joining the date dimension with the sales fact table. A `LEFT JOIN` ensures that dates without transactions are retained, with their revenue set to zero.
+
+The resulting dataset contains 374 calendar-day records and is exported to `data/processed/daily_sales.csv`.
+
+### Feature Engineering
+
+The model uses 10 features:
+
+- **Calendar features:** Day of the week, month, and Saturday indicator.
+- **Lag features:** Revenue from the previous 1, 7, 14, 21, and 28 days.
+- **Rolling features:** 7-day and 28-day rolling average revenue.
+
+Rolling averages are calculated using previous days only, avoiding the use of the current day's revenue when predicting that day.
+
+### Model Training
+
+I used `RandomForestRegressor` with the following configuration:
+
+- Number of estimators: 200
+- Maximum depth: 8
+- Random state: 42
+
+The dataset is split chronologically:
+- 80% for training
+- 20% for testing
+
+This preserves the time order of the data rather than randomly shuffling observations.
+
+### Model Evaluation
+
+The model was evaluated using a chronological 80/20 train-test split, with 276 training records and 70 testing records.
+
+I compared the Random Forest model against three baseline forecasting approaches:
+
+- Previous day's revenue
+- Same day of the previous week
+- Average revenue from the previous four weeks
+
+| Model | MAE | RMSE |
+|---|---:|---:|
+| Previous day | £25,119.50 | £31,538.68 |
+| Previous week | £12,474.86 | £17,528.58 |
+| Four-week average | £11,591.56 | £15,583.87 |
+| Random Forest | £11,229.72 | £15,764.24 |
+| Random Forest + Saturday rule | £11,217.55 | £15,764.21 |
+
+The hybrid model achieved approximately 3.23% lower MAE than the four-week average baseline. However, its RMSE was slightly higher, indicating that the improvement was not consistent across both error metrics.
+
+The Random Forest model achieved an R² score of 0.6202.
+
+These results represent one-step-ahead evaluation: actual historical observations from earlier test-period dates are available when calculating lag features for later test dates.
+
+### Saturday Rule Validation
+
+During training, all 39 Saturdays in the training dataset had zero revenue. The pattern was also consistent in the test period, where actual Saturday revenue was zero.
+
+Based on this dataset-specific pattern, I implemented a Saturday zero-sales rule that overrides the Random Forest prediction when the forecast date falls on a Saturday.
+
+The rule is applied only when the training process has validated the Saturday pattern.
+
+### Next-Day Prediction
+
+The prediction script loads the trained model, historical sales data, and model metadata to forecast the next calendar day's revenue.
+
+It also calculates a four-week average baseline for comparison. The selected forecast uses the validated Saturday rule when applicable; otherwise, it uses the Random Forest prediction.
+
+The trained model and its metadata are saved under `models/` for reuse.
+
+**Forecasting note:** The historical dataset ends on December 9, 2011. The next-day prediction demonstrates the forecasting workflow using historical data; it is not a forecast of current retail sales.
 
 ## FastAPI Backend
 
@@ -264,6 +262,8 @@ The API uses SQLAlchemy to connect to the database and execute queries against t
 | GET | `/sales/products` | Returns the top 20 products by revenue |
 
 The endpoints return analytical results in JSON format.
+
+FastAPI also provides interactive API documentation through its `/docs` endpoint.
 
 ## Interactive Streamlit Dashboard
 
@@ -286,103 +286,163 @@ The forecasting section uses the historical dataset ending in December 2011. It 
 
 ## Project Structure
 
+```text
 Retail_Intelligence/
+│
 ├── api/
+│   └── main.py
+│
 ├── config/
+│   └── database.py
+│
 ├── dashboard/
+│   └── app.py
+│
 ├── data/
+│   ├── raw/
 │   └── processed/
 │       └── daily_sales.csv
+│
 ├── models/
+│   ├── sales_forecast_metadata.json
+│   └── sales_forecast_model.pkl
+│
 ├── notebooks/
+│   └── 01_data_exploration.ipynb
+│
 ├── sql/
+│   ├── 01_create_tables.sql
+│   ├── 02_create_views.sql
+│   └── 03_analysis_queries.sql
+│
 ├── src/
+│   ├── __init__.py
+│   ├── etl.py
+│   ├── load_to_database.py
+│   ├── predict_next_day.py
+│   ├── prepare_ml_data.py
+│   └── train_model.py
+│
 ├── .gitignore
 ├── main.py
+├── requirements.txt
 └── README.md
+```
 
 ## Installation and Setup
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/bhargavakalingiri/retail-intelligence.git
 cd retail-intelligence
 ```
 
-### 2. Create a virtual environment
+### 2. Create a Virtual Environment
 
 ```bash
 python -m venv .venv
 ```
 
-Activate it on Windows:
+Activate it on Windows PowerShell:
 
 ```powershell
 .venv\Scripts\Activate.ps1
 ```
 
-### 3. Install dependencies
-
-Install the required Python packages:
+### 3. Install Dependencies
 
 ```bash
-pip install pandas numpy openpyxl sqlalchemy psycopg2-binary python-dotenv scikit-learn joblib fastapi uvicorn streamlit plotly matplotlib jupyter
+pip install -r requirements.txt
 ```
 
-### 4. Download the dataset
+### 4. Download the Dataset
 
-Download the UCI Online Retail dataset and place `Online Retail.xlsx` inside:
+Download the UCI Online Retail dataset from:
+
+[UCI Online Retail Dataset](https://archive.ics.uci.edu/dataset/352/online+retail)
+
+Place the original Excel file in the `data/raw/` directory.
+
+### 5. Configure Environment Variables
+
+Create a `.env` file in the project root with your PostgreSQL credentials:
+
+```env
+DB_USER=your_postgres_username
+DB_PASSWORD=your_postgres_password
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=retail_intelligence
+```
+
+Do not commit your `.env` file or expose your database credentials.
+
+### 6. Set Up PostgreSQL
+
+Create the `retail_intelligence` database in PostgreSQL.
+
+Execute the table creation script:
 
 ```text
-data/raw/
+sql/01_create_tables.sql
 ```
 
-### 5. Configure PostgreSQL
+### 7. Run the Data Pipeline
 
-Create a PostgreSQL database named:
-
-```text
-retail_intelligence
-```
-
-Configure your database connection variables in a local `.env` file. Refer to the database configuration module for the required variable names.
-
-Never commit database passwords or other secrets to GitHub.
-
-### 6. Run the ETL pipeline
+Run the ETL pipeline to load, clean, and transform the original dataset:
 
 ```bash
-python -m src.etl
+python main.py
 ```
 
-### 7. Load data into PostgreSQL
+Load the processed transaction data into PostgreSQL:
 
 ```bash
 python -m src.load_to_database
 ```
 
-### 8. Train the machine learning model
+After loading the data, create the analytical views:
+
+```text
+sql/02_create_views.sql
+```
+
+You can then execute the additional SQL analysis queries in:
+
+```text
+sql/03_analysis_queries.sql
+```
+
+### 8. Prepare and Train the Forecasting Model
+
+Generate the daily sales dataset:
+
+```bash
+python -m src.prepare_ml_data
+```
+
+Train and evaluate the model:
 
 ```bash
 python -m src.train_model
 ```
 
-### 9. Start the FastAPI application
+### 9. Run the FastAPI Backend
 
 ```bash
 uvicorn api.main:app --reload
 ```
 
-Open the interactive API documentation:
+API documentation:
 
 ```text
 http://127.0.0.1:8000/docs
 ```
 
-### 10. Launch the Streamlit dashboard
+### 10. Launch the Streamlit Dashboard
 
-Open another terminal and run:
+Open another terminal with the virtual environment activated:
 
 ```bash
 streamlit run dashboard/app.py
@@ -404,7 +464,3 @@ streamlit run dashboard/app.py
 B.Tech – Artificial Intelligence and Machine Learning
 
 GitHub: [@bhargavakalingiri](https://github.com/bhargavakalingiri)
-
----
-
-*This project was developed as a practical implementation of data engineering, database management, business analytics, and machine learning concepts.*
