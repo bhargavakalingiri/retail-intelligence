@@ -6,7 +6,7 @@ An end-to-end retail analytics and sales forecasting project built with Python, 
 
 Retail Intelligence started as a project to explore how raw retail data can be turned into useful business insights.
 
-I used the UCI Online Retail dataset and built a complete pipeline around it. This involved cleaning and processing transaction data with Python, designing a PostgreSQL star schema, performing business analysis using SQL, and developing a machine learning model to forecast daily sales.
+I used the UCI Online Retail dataset and built a pipeline around it. This involved cleaning and processing transaction data with Python, designing a PostgreSQL star schema, performing business analysis using SQL, and developing a machine learning model to forecast daily sales.
 
 I also built a FastAPI backend to expose analytical data and a Streamlit dashboard to explore the results through interactive visualizations.
 
@@ -18,36 +18,39 @@ The project covers the journey from raw transaction data to data processing, sto
 flowchart TD
     A["UCI Online Retail Dataset"] --> B["Python ETL Pipeline"]
     B --> C["Data Cleaning and Transformation"]
-
     C --> D["Cleaned Transaction Data"]
-    D --> E["PostgreSQL Star Schema"]
+    D --> E[("PostgreSQL Star Schema")]
+
     E --> F["SQL Analytics Views"]
     F --> G["FastAPI Backend"]
-    E --> H["Streamlit Dashboard"]
 
-    E --> I["Daily Sales Aggregation"]
-    I --> J["Feature Engineering"]
-    J --> K["Random Forest Model"]
-    K --> L["Sales Forecast"]
-    L --> H
+    E --> H["Daily Sales Aggregation"]
+    H --> I["Feature Engineering"]
+    I --> J["Random Forest Model"]
+    J --> K["Sales Forecast"]
+
+    E --> L["Streamlit Dashboard"]
+    K --> L
+
+    G -. "Independent API access" .-> E
 ```
 
-The FastAPI backend and Streamlit dashboard access PostgreSQL independently. The dashboard also uses the trained forecasting model and its supporting historical sales data.
+The FastAPI backend and Streamlit dashboard connect to PostgreSQL independently. The dashboard also loads the trained forecasting model and its supporting historical sales data.
 
 ## Technology Stack
 
-| Category | Technologies |
-|---|---|
-| Programming | Python |
-| Data Processing | Pandas, NumPy |
-| Database | PostgreSQL |
-| Data Analysis | SQL |
-| Machine Learning | Scikit-learn |
-| Model Persistence | Joblib |
-| Backend API | FastAPI |
-| Dashboard | Streamlit, Plotly |
-| Development | VS Code, Jupyter Notebook |
-| Version Control | Git, GitHub |
+| Category          | Technologies              |
+| ----------------- | ------------------------- |
+| Programming       | Python                    |
+| Data Processing   | Pandas, NumPy             |
+| Database          | PostgreSQL                |
+| Data Analysis     | SQL                       |
+| Machine Learning  | Scikit-learn              |
+| Model Persistence | Joblib                    |
+| Backend API       | FastAPI                   |
+| Dashboard         | Streamlit, Plotly         |
+| Development       | VS Code, Jupyter Notebook |
+| Version Control   | Git, GitHub               |
 
 ## Dataset
 
@@ -56,11 +59,13 @@ The FastAPI backend and Streamlit dashboard access PostgreSQL independently. The
 The dataset contains transactions from a UK-based online retail business between December 2010 and December 2011.
 
 **Original dataset:**
+
 - 541,909 transaction records
 - 8 original columns
 - Customer, product, invoice, quantity, price, date, and country information
 
 **After data cleaning:**
+
 - 524,876 records retained
 - 3,921 distinct products
 - 38 countries
@@ -78,11 +83,12 @@ The ETL pipeline performs the following operations:
 5. Removes non-positive quantities and unit prices.
 6. Calculates transaction revenue using quantity multiplied by unit price.
 7. Generates daily sales aggregates.
-8. Loads transformed data into PostgreSQL.
+8. Loads transformed transaction data into PostgreSQL.
 
-**Note:** The cleaned dataset represents retained positive transaction records after the documented exclusions. It should not be interpreted as a fully reconciled net-sales ledger.
+**Data handling notes:**
 
-Missing customer IDs are retained and mapped to an Unknown customer record in the database.
+- The cleaned dataset represents retained positive transaction records after the documented exclusions. It should not be interpreted as a fully reconciled net-sales ledger.
+- Missing customer IDs are retained and mapped to an Unknown customer record in the database.
 
 ## Database Design
 
@@ -109,26 +115,26 @@ After loading the cleaned transaction data into PostgreSQL, I created analytical
 
 ### Analytical Views
 
-| View | Purpose |
-|---|---|
-| `vw_business_kpis` | Overall business KPIs, including orders, revenue, products, and customers |
-| `vw_country_performance` | Revenue, orders, and customer distribution by country |
-| `vw_customer_segments` | RFM-based customer segmentation |
-| `vw_daily_sales` | Daily revenue, quantity, and order analysis |
-| `vw_monthly_sales` | Monthly revenue, orders, and quantity analysis |
-| `vw_product_performance` | Product revenue, quantity, orders, and revenue per order |
+| View                     | Purpose                                                                   |
+| ------------------------ | ------------------------------------------------------------------------- |
+| `vw_business_kpis`       | Overall business KPIs, including orders, revenue, products, and customers |
+| `vw_country_performance` | Revenue, orders, and customer distribution by country                     |
+| `vw_customer_segments`   | RFM-based customer segmentation                                           |
+| `vw_daily_sales`         | Daily revenue, quantity, and order analysis                               |
+| `vw_monthly_sales`       | Monthly revenue, orders, and quantity analysis                            |
+| `vw_product_performance` | Product revenue, quantity, orders, and revenue per order                  |
 
 ### Key Business Metrics
 
-| Metric | Result |
-|---|---:|
-| Total orders | 19,958 |
-| Unique products | 3,921 |
-| Countries | 38 |
-| Identified customers | 4,337 |
-| Total quantity sold | 5,417,210 |
-| Total revenue | £10,396,457.60 |
-| Average transaction-line revenue | £19.81 |
+| Metric                           |         Result |
+| -------------------------------- | -------------: |
+| Total orders                     |         19,958 |
+| Unique products                  |          3,921 |
+| Countries                        |             38 |
+| Identified customers             |          4,337 |
+| Total quantity sold              |      5,417,210 |
+| Total revenue                    | £10,396,457.60 |
+| Average transaction-line revenue |         £19.81 |
 
 ### Customer Segmentation Using RFM
 
@@ -142,23 +148,23 @@ Each RFM metric is assigned a score from 1 to 5 using PostgreSQL's `NTILE(5)` wi
 
 The reference date for recency calculations is December 10, 2011.
 
-| RFM Score | Segment |
-|---|---|
-| 13–15 | Champions |
-| 10–12 | Loyal Customers |
-| 8–9 | Potential Loyalists |
-| 5–7 | At Risk |
-| 3–4 | Others |
+| RFM Score | Segment             |
+| --------- | ------------------- |
+| 13–15     | Champions           |
+| 10–12     | Loyal Customers     |
+| 8–9       | Potential Loyalists |
+| 5–7       | At Risk             |
+| 3–4       | Others              |
 
 ### Customer Segmentation Results
 
-| Segment | Customers | Revenue |
-|---|---:|---:|
-| Champions | 937 | £6,082,187.45 |
-| Loyal Customers | 1,007 | £1,506,687.27 |
-| Potential Loyalists | 707 | £523,381.95 |
-| At Risk | 1,175 | £440,532.30 |
-| Others | 511 | £887,666.72 |
+| Segment             | Customers |       Revenue |
+| ------------------- | --------: | ------------: |
+| Champions           |       937 | £6,082,187.45 |
+| Loyal Customers     |     1,007 | £1,506,687.27 |
+| Potential Loyalists |       707 |   £523,381.95 |
+| At Risk             |     1,175 |   £440,532.30 |
+| Others              |       511 |   £887,666.72 |
 
 Unidentified customers are excluded from RFM segmentation.
 
@@ -176,7 +182,9 @@ I built a Random Forest regression model to forecast daily retail revenue using 
 
 Daily sales data is extracted from PostgreSQL by joining the date dimension with the sales fact table. A `LEFT JOIN` ensures that dates without transactions are retained, with their revenue set to zero.
 
-The resulting dataset contains 374 calendar-day records and is exported to `data/processed/daily_sales.csv`.
+The resulting dataset contains 374 calendar-day records and is exported to:
+
+`data/processed/daily_sales.csv`
 
 ### Feature Engineering
 
@@ -197,6 +205,7 @@ I used `RandomForestRegressor` with the following configuration:
 - Random state: 42
 
 The dataset is split chronologically:
+
 - 80% for training
 - 20% for testing
 
@@ -212,12 +221,12 @@ I compared the Random Forest model against three baseline forecasting approaches
 - Same day of the previous week
 - Average revenue from the previous four weeks
 
-| Model | MAE | RMSE |
-|---|---:|---:|
-| Previous day | £25,119.50 | £31,538.68 |
-| Previous week | £12,474.86 | £17,528.58 |
-| Four-week average | £11,591.56 | £15,583.87 |
-| Random Forest | £11,229.72 | £15,764.24 |
+| Model                         |        MAE |       RMSE |
+| ----------------------------- | ---------: | ---------: |
+| Previous day                  | £25,119.50 | £31,538.68 |
+| Previous week                 | £12,474.86 | £17,528.58 |
+| Four-week average             | £11,591.56 | £15,583.87 |
+| Random Forest                 | £11,229.72 | £15,764.24 |
 | Random Forest + Saturday rule | £11,217.55 | £15,764.21 |
 
 The hybrid model achieved approximately 3.23% lower MAE than the four-week average baseline. However, its RMSE was slightly higher, indicating that the improvement was not consistent across both error metrics.
@@ -252,14 +261,14 @@ The API uses SQLAlchemy to connect to the database and execute queries against t
 
 ### Available Endpoints
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/` | Returns the API welcome message and status |
-| GET | `/health/database` | Checks the PostgreSQL database connection |
-| GET | `/sales/summary` | Returns overall business KPIs |
-| GET | `/sales/daily` | Returns daily sales information |
-| GET | `/sales/countries` | Returns country-wise performance |
-| GET | `/sales/products` | Returns the top 20 products by revenue |
+| Method | Endpoint           | Description                                |
+| ------ | ------------------ | ------------------------------------------ |
+| GET    | `/`                | Returns the API welcome message and status |
+| GET    | `/health/database` | Checks the PostgreSQL database connection  |
+| GET    | `/sales/summary`   | Returns overall business KPIs              |
+| GET    | `/sales/daily`     | Returns daily sales information            |
+| GET    | `/sales/countries` | Returns country-wise performance           |
+| GET    | `/sales/products`  | Returns the top 20 products by revenue     |
 
 The endpoints return analytical results in JSON format.
 
@@ -358,9 +367,7 @@ pip install -r requirements.txt
 
 ### 4. Download the Dataset
 
-Download the UCI Online Retail dataset from:
-
-[UCI Online Retail Dataset](https://archive.ics.uci.edu/dataset/352/online+retail)
+Download the [UCI Online Retail Dataset](https://archive.ics.uci.edu/dataset/352/online+retail).
 
 Place the original Excel file in the `data/raw/` directory.
 
@@ -459,7 +466,7 @@ streamlit run dashboard/app.py
 
 ## Author
 
-**Bhargava Siddharth Kalingiri**
+**Bhargava Siddartha Kalingiri**
 
 B.Tech – Artificial Intelligence and Machine Learning
 
