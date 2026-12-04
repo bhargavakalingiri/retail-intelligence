@@ -293,6 +293,25 @@ The country filter applies to the relevant sales sections. Country comparison, c
 
 The forecasting section uses the historical dataset ending in December 2011. It demonstrates the model's next-day prediction workflow rather than providing a forecast for current retail sales.
 
+
+## Dashboard Screenshots
+
+### Business Overview
+![Business Overview](screenshots/business_overview.png)
+
+### Revenue Analysis
+![Revenue Analysis](screenshots/revenue_analysis.png)
+
+### Customer Segmentation
+![Customer Segmentation](screenshots/customer_segmentation.png)
+
+### Sales Forecast
+![Sales Forecast](screenshots/sales_forecast.png)
+
+### Monthly Sales Details
+![Monthly Sales Details](screenshots/Monthly%20Sales%20Details%20table.png)
+
+
 ## Project Structure
 
 ```text
