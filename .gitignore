@@ -1,0 +1,25 @@
+# Python virtual environment
+.venv/
+venv/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Logs
+*.log
+
+# Dataset files
+data/raw/*
+data/processed/*
+!data/processed/daily_sales.csv
+
+# Database backup exports
+sql/view_backup.csv/

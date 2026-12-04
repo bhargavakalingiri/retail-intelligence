@@ -1,0 +1,21 @@
+{
+    "model_name": "RandomForestRegressor",
+    "saturday_rule_supported": true,
+    "training_saturday_count": 39,
+    "feature_names": [
+        "day_of_week",
+        "month",
+        "is_saturday",
+        "lag_1",
+        "lag_7",
+        "lag_14",
+        "lag_21",
+        "lag_28",
+        "rolling_mean_7",
+        "rolling_mean_28"
+    ],
+    "evaluation_method": "Chronological 80/20 one-step-ahead split",
+    "training_records": 276,
+    "testing_records": 70,
+    "last_training_date": "2011-09-30"
+}
