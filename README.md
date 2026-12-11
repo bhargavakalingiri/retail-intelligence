@@ -67,9 +67,9 @@ The dataset contains transactions from a UK-based online retail business between
 **After data cleaning:**
 
 - 524,876 records retained
-- 3,921 distinct products
+- 3,922 distinct products
 - 38 countries
-- 4,337 identified customers
+- 4,338 identified customers
 - 374 daily sales records
 
 ## Data Engineering Pipeline
